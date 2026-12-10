@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asesmen Mekanik - Tes C4</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --success: #15803d;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar {
+      background: var(--primary); color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .topbar h2 { margin: 0; font-size: 1.1rem; }
+    .timer-badge {
+      background: #0f172a; padding: 6px 14px; border-radius: 6px;
+      font-weight: 700; font-family: monospace; font-size: 1.15rem; letter-spacing: 1px;
+    }
+    .container { max-width: 820px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--card); border-radius: 10px; padding: 28px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); border: 1px solid var(--border);
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.92rem; }
+    .form-group input {
+      width: 100%; padding: 11px 14px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 1rem;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 12px 22px;
+      border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-outline {
+      background: #fff; color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+
+    /* Area Gambar Soal C4 */
+    .q-img-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; text-align: center; margin: 16px 0; min-height: 220px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .q-img-box img { max-width: 100%; max-height: 440px; object-fit: contain; }
+    .img-fallback { color: var(--danger); font-weight: 600; padding: 40px 16px; }
+
+    /* Tombol Pilihan A B C */
+    .abc-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0;
+    }
+    .abc-btn {
+      padding: 16px; font-size: 1.3rem; font-weight: 800; border-radius: 8px;
+      border: 2px solid var(--border); background: #f8fafc; color: var(--text);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .abc-btn:hover { border-color: var(--primary); background: #eff6ff; }
+    .abc-btn.selected {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 10px rgba(30, 58, 138, 0.25);
+    }
+
+    .nav-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .grid-nav {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+      gap: 6px; margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--border);
+    }
+    .grid-item {
+      padding: 7px 0; font-size: 0.82rem; font-weight: 600; border-radius: 4px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer;
+    }
+    .grid-item.answered { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .grid-item.current { outline: 2px solid var(--primary); font-weight: 800; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h2 id="header-title">Asesmen Teknis - Tes C4</h2>
+    <div class="timer-badge" id="timer-display">--:--</div>
+  </div>
+
+  <div class="container">
+    <!-- SCREEN 1: DATA DIRI & TOKEN -->
+    <div id="screen-setup" class="card screen active">
+      <h2 style="margin-top:0;">Registrasi Kandidat Mekanik</h2>
+      <p style="color:var(--muted); margin-bottom:20px;">Masukkan identitas dan token ujian yang diberikan oleh tim HR.</p>
+
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input type="text" id="user-name" placeholder="Contoh: Budi Santoso">
+      </div>
+      <div class="form-group">
+        <label>Email Aktif</label>
+        <input type="email" id="user-email" placeholder="contoh@email.com">
+      </div>
+      <div class="form-group">
+        <label>No. HP / WhatsApp</label>
+        <input type="tel" id="user-nohp" placeholder="08123456789" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+      </div>
+      <div class="form-group">
+        <label>Posisi Dilamar</label>
+        <input type="text" id="user-posisi" value="Mekanik">
+      </div>
+      <div class="form-group">
+        <label>Token Ujian</label>
+        <input type="text" id="user-token" placeholder="Masukkan kode token (Contoh: C4-001)" style="text-transform:uppercase;">
+      </div>
+
+      <button class="btn" style="width:100%; margin-top:8px;" onclick="startEngine()">Lanjut ke Instruksi ➔</button>
+    </div>
+
+    <!-- SCREEN 2: INSTRUKSI -->
+    <div id="screen-instruction" class="card screen">
+      <h2 id="inst-title" style="margin-top:0;">Instruksi Tes C4</h2>
+      <img id="inst-image" src="" alt="Instruksi C4" style="width:100%; border-radius:6px; border:1px solid var(--border); margin-bottom:16px;" onerror="this.style.display='none'">
+      <div id="inst-text" style="line-height:1.6; color:#334155; margin-bottom:20px;"></div>
+      <div style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:12px; border-radius:6px; font-weight:600; margin-bottom:20px;">
+        Total Soal: <span id="inst-total">68</span> Nomor &nbsp;|&nbsp; Waktu Pengerjaan: <span id="inst-time">30</span> Menit
+      </div>
+      <button class="btn" style="width:100%;" onclick="beginTest()">Mulai Mengerjakan Tes C4</button>
+    </div>
+
+    <!-- SCREEN 3: PENGERJAAN TES -->
+    <div id="screen-test" class="card screen">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:700; color:var(--primary);" id="q-label">Soal 1 / 68</span>
+        <span style="font-size:0.85rem; color:var(--muted);" id="answered-counter">Terjawab: 0 / 68</span>
+      </div>
+
+      <p id="q-text" style="font-weight:600; margin-bottom:8px;"></p>
+
+      <div class="q-img-box" id="q-img-wrapper">
+        <img id="q-img" src="" alt="Diagram Soal C4" onerror="handleImgError(this)">
+      </div>
+
+      <div class="abc-grid">
+        <button type="button" class="abc-btn" id="opt-A" onclick="selectOption('A')">A</button>
+        <button type="button" class="abc-btn" id="opt-B" onclick="selectOption('B')">B</button>
+        <button type="button" class="abc-btn" id="opt-C" onclick="selectOption('C')">C</button>
+      </div>
+
+      <div class="nav-footer">
+        <button type="button" class="btn btn-outline" id="btn-prev" onclick="changeQ(-1)">← Sebelumnya</button>
+        <button type="button" class="btn" id="btn-next" onclick="changeQ(1)">Selanjutnya →</button>
+      </div>
+
+      <div class="grid-nav" id="q-grid"></div>
+    </div>
+
+    <!-- SCREEN 4: SELESAI -->
+    <div id="screen-finish" class="card screen" style="text-align:center; padding:40px 24px;">
+      <h2 style="color:var(--success); margin-top:0;">Tes C4 Selesai</h2>
+      <p id="finish-msg" style="line-height:1.6; color:#334155;">Mengirimkan jawaban Anda ke server HR...</p>
+    </div>
+  </div>
+
+  <script src="bank_soal.js"></script>
+  <script src="norma.js"></script>
+  <script>
+    const WEBHOOK_URL = "URL_WEBHOOK_GOOGLESHEET_KAMU";
+
+    // Daftar Token Valid (Tambah/sesuaikan di sini)
+    const VALID_TOKENS = [
+      "C4-001", "C4-002", "C4-003", "C4-004", "C4-005", "MEKANIK2026"
+    ];
+
+    let candidate = {};
+    let state = {
+      qIdx: 0,
+      answers: {},
+      timeLeft: 0,
+      timerObj: null,
+      isRunning: false,
+      cheatStrikes: 0,
+      cheatReasons: []
+    };
+
+    // Anti-Cheat: Deteksi Pindah Tab & Screenshot
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && state.isRunning) {
+        registerCheat("Pindah tab / meminimalkan browser");
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "PrintScreen" && state.isRunning) {
+        registerCheat("Menekan tombol PrintScreen");
+      }
+    });
+
+    function registerCheat(reason) {
+      state.cheatStrikes++;
+      state.cheatReasons.push(`Soal ${state.qIdx + 1}: ${reason}`);
+      saveSession();
+
+      if (state.cheatStrikes >= 3) {
+        alert("PERINGATAN TERAKHIR (3/3): Sistem mendeteksi aktivitas terlarang berulang. Tes otomatis dihentikan dan dikirim.");
+        submitData("Diskualifikasi (3x Pelanggaran)");
+      } else {
+        alert(`PERINGATAN KEAMANAN (${state.cheatStrikes}/3):\nDilarang berpindah tab atau mengambil tangkapan layar selama tes berlangsung!`);
+      }
+    }
+
+    window.addEventListener("beforeunload", (e) => {
+      if (state.isRunning) {
+        e.preventDefault();
+        e.returnValue = "Tes sedang berlangsung. Yakin ingin keluar?";
+      }
+    });
+
+    // Auto-Resume saat halaman ter-refresh
+    window.addEventListener("load", () => {
+      const saved = localStorage.getItem("c4_active_session");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.state && parsed.state.isRunning) {
+            candidate = parsed.candidate;
+            state.qIdx = parsed.state.qIdx;
+            state.answers = parsed.state.answers || {};
+            state.timeLeft = parsed.state.timeLeft;
+            state.cheatStrikes = parsed.state.cheatStrikes || 0;
+            state.cheatReasons = parsed.state.cheatReasons || [];
+            state.isRunning = true;
+
+            showScreen("screen-test");
+            buildGrid();
+            renderQuestion();
+            startTimer(state.timeLeft);
+          }
+        } catch (err) {
+          console.error("Gagal memulihkan sesi:", err);
+        }
+      }
+    });
+
+    function saveSession() {
+      localStorage.setItem("c4_active_session", JSON.stringify({
+        candidate: candidate,
+        state: {
+          qIdx: state.qIdx,
+          answers: state.answers,
+          timeLeft: state.timeLeft,
+          isRunning: state.isRunning,
+          cheatStrikes: state.cheatStrikes,
+          cheatReasons: state.cheatReasons
+        }
+      }));
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = (sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startEngine() {
+      const name = document.getElementById("user-name").value.trim();
+      const email = document.getElementById("user-email").value.trim();
+      const nohp = document.getElementById("user-nohp").value.trim();
+      const posisi = document.getElementById("user-posisi").value.trim();
+      const token = document.getElementById("user-token").value.trim().toUpperCase();
+
+      if (!name || !email || !nohp || !token) {
+        return alert("Mohon lengkapi seluruh data diri dan token ujian!");
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return alert("Format email tidak valid!");
+      }
+      if (nohp.length < 9) {
+        return alert("Nomor HP minimal 9 digit angka!");
+      }
+      if (!VALID_TOKENS.includes(token)) {
+        return alert("Token tidak valid atau tidak terdaftar!");
+      }
+
+      const voidTokens = JSON.parse(localStorage.getItem("c4_void_tokens") || "[]");
+      if (voidTokens.includes(token) || localStorage.getItem("c4_done_" + email)) {
+        return alert("Token atau email ini sudah pernah menyelesaikan Tes C4 (VOID).");
+      }
+
+      candidate = { name, email, nohp, posisi, token };
+
+      document.getElementById("inst-title").innerText = C4_CONFIG.title;
+      document.getElementById("inst-text").innerHTML = C4_CONFIG.instructionHTML;
+      document.getElementById("inst-total").innerText = C4_QUESTIONS.length;
+      document.getElementById("inst-time").innerText = Math.round(C4_CONFIG.durationSec / 60);
+
+      const instImg = document.getElementById("inst-image");
+      if (C4_CONFIG.instructionImage) {
+        instImg.src = C4_CONFIG.instructionImage;
+        instImg.style.display = "block";
+      }
+
+      showScreen("screen-instruction");
+    }
+
+    function beginTest() {
+      state.qIdx = 0;
+      state.answers = {};
+      state.isRunning = true;
+      state.timeLeft = C4_CONFIG.durationSec;
+
+      saveSession();
+      showScreen("screen-test");
+      buildGrid();
+      renderQuestion();
+      startTimer(state.timeLeft);
+    }
+
+    function startTimer(seconds) {
+      clearInterval(state.timerObj);
+      state.timeLeft = seconds;
+      document.getElementById("timer-display").innerText = formatTime(state.timeLeft);
+
+      state.timerObj = setInterval(() => {
+        state.timeLeft--;
+        document.getElementById("timer-display").innerText = formatTime(state.timeLeft);
+
+        if (state.timeLeft % 5 === 0) saveSession();
+
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerObj);
+          alert("Waktu pengerjaan habis! Jawaban Anda otomatis dikirim.");
+          submitData("Waktu Habis (Auto-Submit)");
+        }
+      }, 1000);
+    }
+
+    function handleImgError(imgEl) {
+      imgEl.style.display = "none";
+      let fb = document.getElementById("img-fallback-msg");
+      if (!fb) {
+        fb = document.createElement("div");
+        fb.id = "img-fallback-msg";
+        fb.className = "img-fallback";
+        document.getElementById("q-img-wrapper").appendChild(fb);
+      }
+      fb.style.display = "block";
+      fb.innerText = `File gambar "${imgEl.getAttribute("src")}" belum ditemukan di folder.`;
+    }
+
+    function renderQuestion() {
+      const total = C4_QUESTIONS.length;
+      const item = C4_QUESTIONS[state.qIdx];
+
+      document.getElementById("q-label").innerText = `Soal ${item.no} / ${total}`;
+      document.getElementById("q-text").innerText = item.q;
+
+      const answeredCount = Object.keys(state.answers).length;
+      document.getElementById("answered-counter").innerText = `Terjawab: ${answeredCount} / ${total}`;
+
+      // Reset & load gambar soal
+      const fb = document.getElementById("img-fallback-msg");
+      if (fb) fb.style.display = "none";
+      const imgEl = document.getElementById("q-img");
+      imgEl.style.display = "block";
+      imgEl.src = item.image;
+
+      // Update status tombol A, B, C
+      const currentAns = state.answers[state.qIdx] || "";
+      ["A", "B", "C"].forEach(opt => {
+        const btn = document.getElementById(`opt-${opt}`);
+        btn.classList.toggle("selected", currentAns === opt);
+      });
+
+      // Navigasi Bawah
+      document.getElementById("btn-prev").disabled = (state.qIdx === 0);
+      const btnNext = document.getElementById("btn-next");
+      if (state.qIdx === total - 1) {
+        btnNext.innerText = "Selesaikan Tes ✓";
+        btnNext.onclick = handleManualSubmit;
+      } else {
+        btnNext.innerText = "Selanjutnya →";
+        btnNext.onclick = () => changeQ(1);
+      }
+
+      updateGrid();
+    }
+
+    function selectOption(opt) {
+      state.answers[state.qIdx] = opt;
+      saveSession();
+      renderQuestion();
+    }
+
+    function changeQ(dir) {
+      const nextIdx = state.qIdx + dir;
+      if (nextIdx >= 0 && nextIdx < C4_QUESTIONS.length) {
+        state.qIdx = nextIdx;
+        saveSession();
+        renderQuestion();
+      }
+    }
+
+    function goToQ(idx) {
+      state.qIdx = idx;
+      saveSession();
+      renderQuestion();
+    }
+
+    function buildGrid() {
+      const grid = document.getElementById("q-grid");
+      grid.innerHTML = "";
+      for (let i = 0; i < C4_QUESTIONS.length; i++) {
+        grid.innerHTML += `<button type="button" class="grid-item" id="g-btn-${i}" onclick="goToQ(${i})">${i + 1}</button>`;
+      }
+    }
+
+    function updateGrid() {
+      for (let i = 0; i < C4_QUESTIONS.length; i++) {
+        const el = document.getElementById(`g-btn-${i}`);
+        if (!el) continue;
+        el.classList.remove("current", "answered");
+        if (i === state.qIdx) el.classList.add("current");
+        if (state.answers[i]) el.classList.add("answered");
+      }
+    }
+
+    function handleManualSubmit() {
+      const empty = [];
+      for (let i = 0; i < C4_QUESTIONS.length; i++) {
+        if (!state.answers[i]) empty.push(i + 1);
+      }
+
+      if (empty.length > 0) {
+        return alert(`Masih ada ${empty.length} soal yang belum dijawab:\nNomor: ${empty.join(", ")}\n\nSilakan lengkapi sebelum menyelesaikan tes.`);
+      }
+
+      if (confirm("Yakin ingin mengumpulkan seluruh jawaban Tes C4 sekarang?")) {
+        submitData("Selesai Normal");
+      }
+    }
+
+    function submitData(statusNote) {
+      clearInterval(state.timerObj);
+      state.isRunning = false;
+      showScreen("screen-finish");
+      document.getElementById("timer-display").innerText = "SELESAI";
+
+      const result = calculateC4(state.answers);
+      const cheatSummary = state.cheatStrikes > 0
+        ? `${statusNote} | ${state.cheatReasons.join("; ")}`
+        : statusNote;
+
+      const payload = {
+        timestamp: new Date().toLocaleString("id-ID"),
+        testType: "C4",
+        token: candidate.token,
+        name: candidate.name,
+        email: candidate.email,
+        nohp: candidate.nohp,
+        posisi: candidate.posisi,
+        rawScore: result.rawScore,
+        totalQuestions: result.totalQuestions,
+        percentage: result.percentage + "%",
+        category: result.category,
+        cheatStrikes: state.cheatStrikes,
+        statusNote: cheatSummary,
+        answersJSON: JSON.stringify(state.answers)
+      };
+
+      // Hanguskan token & bersihkan sesi aktif
+      const voidTokens = JSON.parse(localStorage.getItem("c4_void_tokens") || "[]");
+      if (!voidTokens.includes(candidate.token)) {
+        voidTokens.push(candidate.token);
+        localStorage.setItem("c4_void_tokens", JSON.stringify(voidTokens));
+      }
+      localStorage.setItem("c4_done_" + candidate.email, "true");
+      localStorage.removeItem("c4_active_session");
+
+      fetch(WEBHOOK_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        document.getElementById("finish-msg").innerHTML =
+          `<strong>Terima kasih, ${candidate.name}.</strong><br><br>Data pengerjaan Tes C4 Anda telah berhasil dikirim. Silakan lapor kepada pengawas/tim HR.`;
+      }).catch(() => {
+        document.getElementById("finish-msg").innerHTML =
+          `Selesai. Terjadi kendala jaringan, namun log jawaban lokal Anda tersimpan.`;
+      });
+    }
+  </script>
+</body>
+</html>
