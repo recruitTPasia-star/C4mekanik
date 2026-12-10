@@ -123,10 +123,10 @@
       </div>
       <div class="form-group">
         <label>Token Ujian</label>
-        <input type="text" id="user-token" placeholder="Masukkan kode token (Contoh: C4-001)" style="text-transform:uppercase;">
+        <input type="text" id="user-token" placeholder="Masukkan kode token (Contoh: C4-8X9Y2Z)" style="text-transform:uppercase; font-weight:700; letter-spacing:1px;">
       </div>
 
-      <button class="btn" style="width:100%; margin-top:8px;" onclick="startEngine()">Lanjut ke Instruksi ➔</button>
+      <button class="btn" id="btn-start" style="width:100%; margin-top:8px;" onclick="startEngine()">Verifikasi & Lanjut ke Instruksi ➔</button>
     </div>
 
     <!-- SCREEN 2: INSTRUKSI -->
@@ -178,11 +178,6 @@
   <script src="norma.js"></script>
   <script>
     const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwSOK_Ip5ZMq1uR5XRbqCed1a3NCt9B6KFGyaVpRJqX9E-cXXamH69sCCHSRvh6gJNrUQ/exec";
-
-    // Daftar Token Valid (Tambah/sesuaikan di sini)
-    const VALID_TOKENS = [
-      "C4-001", "C4-002", "C4-003", "C4-004", "C4-005", "MEKANIK2026"
-    ];
 
     let candidate = {};
     let state = {
@@ -279,7 +274,7 @@
       return `${m}:${s}`;
     }
 
-    function startEngine() {
+    async function startEngine() {
       const name = document.getElementById("user-name").value.trim();
       const email = document.getElementById("user-email").value.trim();
       const nohp = document.getElementById("user-nohp").value.trim();
@@ -295,29 +290,42 @@
       if (nohp.length < 9) {
         return alert("Nomor HP minimal 9 digit angka!");
       }
-      if (!VALID_TOKENS.includes(token)) {
-        return alert("Token tidak valid atau tidak terdaftar!");
+
+      const btn = document.getElementById("btn-start");
+      const origText = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = "Memverifikasi Token...";
+
+      try {
+        const res = await fetch(`${WEBHOOK_URL}?action=verifyToken&token=${encodeURIComponent(token)}`);
+        const check = await res.json();
+
+        if (!check.valid) {
+          alert(check.message || "Token tidak valid atau sudah hangus!");
+          return;
+        }
+
+        candidate = { name, email, nohp, posisi, token };
+
+        document.getElementById("inst-title").innerText = C4_CONFIG.title;
+        document.getElementById("inst-text").innerHTML = C4_CONFIG.instructionHTML;
+        document.getElementById("inst-total").innerText = C4_QUESTIONS.length;
+        document.getElementById("inst-time").innerText = Math.round(C4_CONFIG.durationSec / 60);
+
+        const instImg = document.getElementById("inst-image");
+        if (C4_CONFIG.instructionImage) {
+          instImg.src = C4_CONFIG.instructionImage;
+          instImg.style.display = "block";
+        }
+
+        showScreen("screen-instruction");
+      } catch (err) {
+        console.error(err);
+        alert("Gagal terhubung ke server verifikasi token. Periksa koneksi internet dan pastikan WEBHOOK_URL sudah terpasang.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = origText;
       }
-
-      const voidTokens = JSON.parse(localStorage.getItem("c4_void_tokens") || "[]");
-      if (voidTokens.includes(token) || localStorage.getItem("c4_done_" + email)) {
-        return alert("Token atau email ini sudah pernah menyelesaikan Tes C4 (VOID).");
-      }
-
-      candidate = { name, email, nohp, posisi, token };
-
-      document.getElementById("inst-title").innerText = C4_CONFIG.title;
-      document.getElementById("inst-text").innerHTML = C4_CONFIG.instructionHTML;
-      document.getElementById("inst-total").innerText = C4_QUESTIONS.length;
-      document.getElementById("inst-time").innerText = Math.round(C4_CONFIG.durationSec / 60);
-
-      const instImg = document.getElementById("inst-image");
-      if (C4_CONFIG.instructionImage) {
-        instImg.src = C4_CONFIG.instructionImage;
-        instImg.style.display = "block";
-      }
-
-      showScreen("screen-instruction");
     }
 
     function beginTest() {
@@ -375,21 +383,18 @@
       const answeredCount = Object.keys(state.answers).length;
       document.getElementById("answered-counter").innerText = `Terjawab: ${answeredCount} / ${total}`;
 
-      // Reset & load gambar soal
       const fb = document.getElementById("img-fallback-msg");
       if (fb) fb.style.display = "none";
       const imgEl = document.getElementById("q-img");
       imgEl.style.display = "block";
       imgEl.src = item.image;
 
-      // Update status tombol A, B, C
       const currentAns = state.answers[state.qIdx] || "";
       ["A", "B", "C"].forEach(opt => {
         const btn = document.getElementById(`opt-${opt}`);
         btn.classList.toggle("selected", currentAns === opt);
       });
 
-      // Navigasi Bawah
       document.getElementById("btn-prev").disabled = (state.qIdx === 0);
       const btnNext = document.getElementById("btn-next");
       if (state.qIdx === total - 1) {
@@ -485,13 +490,6 @@
         answersJSON: JSON.stringify(state.answers)
       };
 
-      // Hanguskan token & bersihkan sesi aktif
-      const voidTokens = JSON.parse(localStorage.getItem("c4_void_tokens") || "[]");
-      if (!voidTokens.includes(candidate.token)) {
-        voidTokens.push(candidate.token);
-        localStorage.setItem("c4_void_tokens", JSON.stringify(voidTokens));
-      }
-      localStorage.setItem("c4_done_" + candidate.email, "true");
       localStorage.removeItem("c4_active_session");
 
       fetch(WEBHOOK_URL, {
@@ -501,7 +499,7 @@
         body: JSON.stringify(payload)
       }).then(() => {
         document.getElementById("finish-msg").innerHTML =
-          `<strong>Terima kasih, ${candidate.name}.</strong><br><br>Data pengerjaan Tes C4 Anda telah berhasil dikirim. Silakan lapor kepada pengawas/tim HR.`;
+          `<strong>Terima kasih, ${candidate.name}.</strong><br><br>Data pengerjaan Tes C4 Anda telah berhasil dikirim. Token Anda (<strong>${candidate.token}</strong>) telah dinonaktifkan.`;
       }).catch(() => {
         document.getElementById("finish-msg").innerHTML =
           `Selesai. Terjadi kendala jaringan, namun log jawaban lokal Anda tersimpan.`;
